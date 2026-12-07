@@ -95,6 +95,7 @@ const BaseSw = L.Control.extend({options:{position:'topright'},onAdd:function(){
 new BaseSw().addTo(map);
 const pop = (f,l)=>l.bindPopup(f.properties.popup,{maxWidth:380,minWidth:260,autoPanPaddingTopLeft:[10,70]});
 const star = L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-12],html:'<svg width="30" height="30" viewBox="0 0 22 22"><polygon points="11,1 13.6,8 21,8 15,12.6 17.3,20 11,15.6 4.7,20 7,12.6 1,8 8.4,8" fill="#b5179e" stroke="#fff" stroke-width="1.4"/></svg>'});
+const pinOff = L.divIcon({className:'',iconSize:[22,22],iconAnchor:[-6,30],popupAnchor:[17,-28],html:'<div style="width:22px;height:22px;border-radius:50%;background:#2b1f33;border:4px solid #ffd666;box-shadow:0 0 0 1.5px #2b1f33"></div>'});
 const pin = L.divIcon({className:'',iconSize:[22,22],iconAnchor:[11,11],popupAnchor:[0,-9],html:'<div style="width:22px;height:22px;border-radius:50%;background:#2b1f33;border:4px solid #ffd666;box-shadow:0 0 0 1.5px #2b1f33"></div>'});
 const L_ = {}; const pane = (n,z)=>{map.createPane(n).style.zIndex=z;return n;};
 pane('relief',350);pane('topo',360);pane('polys',410);pane('lines',420);pane('pts',600);
@@ -107,8 +108,8 @@ Promise.all(['openspace','trails','cliffs','ledges','xsection','stations','histo
  L_.xsection=L.layerGroup([L.geoJSON(xs,{pane:'lines',style:{color:'#141414',weight:3.5},onEachFeature:pop})]);
  const c=xs.features[0].geometry.coordinates;[[c[0],'A'],[c[c.length-1],"A'"]].forEach(([p,t])=>L.circleMarker([p[1],p[0]],{pane:'pts',radius:5,color:'#fff',weight:2,fillColor:'#141414',fillOpacity:1}).bindTooltip(t,{permanent:true,direction:'right',className:'lbl'}).addTo(L_.xsection));
  L_.stations=L.geoJSON(st,{pane:'pts',pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:3.5,color:'#fff',weight:1,fillColor:String(f.properties.Priority||'').startsWith('High')?'#b5179e':'#0b6e4f',fillOpacity:1}),onEachFeature:pop});
- L_.history=L.geoJSON(hi,{pane:'pts',pointToLayer:(f,ll)=>L.marker(ll,{icon:pin,pane:'pts'}),onEachFeature:(f,l)=>{pop(f,l);if(String(f.properties.name).startsWith('Summit'))l.bindTooltip(f.properties.name,{permanent:true,direction:'right',offset:[10,0],className:'lbl'});}});
- L_.zeolites=L.geoJSON(ze,{pane:'pts',pointToLayer:(f,ll)=>L.marker(ll,{icon:star,pane:'pts'}),onEachFeature:(f,l)=>{pop(f,l);l.bindTooltip(f.properties.name,{permanent:true,direction:'right',offset:[12,0],className:'lbl'});}});
+ L_.history=L.geoJSON(hi,{pane:'pts',pointToLayer:(f,ll)=>L.marker(ll,{icon:/quarr/i.test(f.properties.Title||'')?pinOff:pin,pane:'pts'}),onEachFeature:(f,l)=>{pop(f,l);if(String(f.properties.name).startsWith('Summit'))l.bindTooltip(f.properties.name,{permanent:true,direction:'right',offset:[10,0],className:'lbl'});}});
+ L_.zeolites=L.geoJSON(ze,{pane:'pts',pointToLayer:(f,ll)=>L.marker(ll,{icon:star,pane:'pts',zIndexOffset:1000}),onEachFeature:(f,l)=>{pop(f,l);const n=f.properties.name;const d=/prospect/i.test(n)?['top',[0,-12]]:/southeast/i.test(n)?['bottom',[0,12]]:['right',[12,0]];l.bindTooltip(n,{permanent:true,direction:d[0],offset:d[1],className:'lbl'});}});
  document.querySelectorAll('.key input[data-l]').forEach(cb=>{if(cb.disabled)return;const n=cb.dataset.l;cb.onchange=()=>{const lyr=L_[n];if(!lyr)return;cb.checked?lyr.addTo(map):map.removeLayer(lyr);};if(cb.checked&&L_[n])L_[n].addTo(map);});
  map.fitBounds(L_.cliffs.getBounds(),{padding:[20,20]});
 });
